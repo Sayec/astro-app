@@ -1,36 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { ApodData } from '@/types';
-import { redis } from '@/lib/redis';
+import { getOrSetCache } from '@/lib/redis';
+
+const CACHE_TTL_SECONDS = 86400; // 24 h
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
-    const date = searchParams.get('date');
-    const apiKey = process.env.NASA_API_KEY || 'DEMO_KEY';
+    const dateParam = searchParams.get('date');
 
-    let url = `https://api.nasa.gov/planetary/apod?api_key=${apiKey}`;
-    if (date) {
-        url += `&date=${date}`;
+    if (dateParam !== null && dateParam !== '' && !DATE_RE.test(dateParam)) {
+        return NextResponse.json({ error: 'Invalid date format (expected YYYY-MM-DD)' }, { status: 400 });
     }
 
+    const date = dateParam || null;
+    const apiKey = process.env.NASA_API_KEY || 'DEMO_KEY';
     const cacheKey = `cache:apod:${date || 'today'}`;
-    try {
-        const cached = await redis.get<ApodData>(cacheKey);
-        if (cached) return NextResponse.json<ApodData>(cached);
-    } catch(e) {}
 
     try {
-        const response = await fetch(url, { cache: 'no-store' });
-        
-        if (!response.ok) {
-            const errorBody = await response.text();
-            return Response.json({ error: `NASA API error: ${response.status} - ${errorBody}` }, { status: 500 });
-        }
+        const data = await getOrSetCache<ApodData>(cacheKey, CACHE_TTL_SECONDS, async () => {
+            const url = new URL('https://api.nasa.gov/planetary/apod');
+            url.searchParams.set('api_key', apiKey);
+            if (date) url.searchParams.set('date', date);
 
-        const data = await response.json();
-
-        try {
-            await redis.set(cacheKey, data, { ex: 86400 }); // 24 h
-        } catch(e) {}
+            const response = await fetch(url.toString(), { cache: 'no-store' });
+            if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error(`NASA API error: ${response.status} - ${errorBody}`);
+            }
+            return response.json() as Promise<ApodData>;
+        });
 
         return NextResponse.json<ApodData>(data);
     } catch (error) {

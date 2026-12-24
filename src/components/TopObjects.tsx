@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { fetchTopObjects } from '@/api';
-import type { TopObjectItem } from '@/types';
-import { Location } from './LocationPicker';
+import { useApiData } from '@/hooks/useApiData';
+import type { Location } from '@/types';
 import './TopObjects.css';
 
 function Stars({ count }: { count: number }) {
@@ -23,37 +22,26 @@ function ratingClass(r: number): string {
 }
 
 export default function TopObjects({ location }: { location: Location }) {
-    const [objects, setObjects] = useState<TopObjectItem[]>([]);
-    const [moonIllum, setMoonIllum] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        setLoading(true);
-        fetchTopObjects(location.lat, location.lon)
-            .then(res => {
-                setObjects(res.objects);
-                setMoonIllum(res.moonIllumination);
-                setLoading(false);
-            })
-            .catch(err => { setError(err.message); setLoading(false); });
-    }, [location]);
+    const { data, loading, error } = useApiData(
+        signal => fetchTopObjects(location.lat, location.lon, signal),
+        [location.lat, location.lon],
+    );
 
     if (loading) return <div className="module-card loading">⏳ Szukam najlepszych obiektów na dziś...</div>;
     if (error) return <div className="module-card error">❌ {error}</div>;
-    if (objects.length === 0) return null;
+    if (!data || data.objects.length === 0) return null;
 
     return (
         <div className="module-card top-objects">
             <div className="module-header">
                 <h2>🏆 Top obiekty na dziś wieczór</h2>
                 <span className="module-subtitle">
-                    Księżyc {moonIllum}% • Ranking dla Twojej lokalizacji
+                    Księżyc {data.moonIllumination}% • Ranking dla Twojej lokalizacji
                 </span>
             </div>
 
             <div className="top-objects-grid">
-                {objects.map(obj => (
+                {data.objects.map(obj => (
                     <div key={obj.id} className={`top-object-card ${ratingClass(obj.rating)}`}>
                         <div className="top-object-header">
                             <span className="top-object-emoji">{obj.emoji}</span>

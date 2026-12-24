@@ -1,40 +1,31 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { fetchSky } from '@/api';
 import type { SkyData } from '@/types';
-import { Location } from './LocationPicker';
 import './TonightSky.css';
 
-export default function TonightSky({ location }: { location: Location }) {
-    const [data, setData] = useState<SkyData | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+interface TonightSkyProps {
+    data: SkyData | null;
+    loading: boolean;
+    error: string;
+}
 
-    useEffect(() => {
-        setLoading(true);
-        fetchSky(location.lat, location.lon)
-            .then(res => { setData(res); setLoading(false); })
-            .catch(err => { setError(err.message); setLoading(false); });
-    }, [location]);
-
+export default function TonightSky({ data, loading, error }: TonightSkyProps) {
     if (loading) return <div className="module-card loading">⏳ Ładowanie danych o niebie...</div>;
     if (error) return <div className="module-card error">❌ {error}</div>;
     if (!data) return null;
 
-    // Moon illumination determines how much shadow covers the moon disc
     const illum = data.moon.illumination;
-    const isWaxing = data.moon.ageDays < 14.76;
 
     return (
         <div className="module-card tonight-sky">
             <div className="module-header">
                 <h2>🌙 Dzisiejsze Niebo</h2>
-                <span className="module-subtitle">{new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="module-subtitle">
+                    {new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}
+                </span>
             </div>
 
             <div className="sky-content">
-                {/* Moon visualization */}
                 <div className="moon-section">
                     <div className="moon-disc">
                         <div className="moon-emoji">{data.moon.emoji}</div>
@@ -64,7 +55,6 @@ export default function TonightSky({ location }: { location: Location }) {
                     </div>
                 </div>
 
-                {/* Sun & Dark times */}
                 <div className="times-grid">
                     <div className="time-item">
                         <span className="time-icon">🌅</span>
@@ -88,7 +78,6 @@ export default function TonightSky({ location }: { location: Location }) {
                     </div>
                 </div>
 
-                {/* Observation quality hint */}
                 <div className={`obs-quality ${illum <= 30 ? 'great' : illum <= 60 ? 'ok' : 'bad'}`}>
                     {illum <= 30 && '🟢 Świetna noc na deep-sky! Mało światła Księżyca.'}
                     {illum > 30 && illum <= 60 && '🟡 Dobra noc na jasne obiekty i planety.'}

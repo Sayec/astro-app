@@ -1,13 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import type { Location } from '@/types';
 import './LocationPicker.css';
-
-export interface Location {
-    lat: number;
-    lon: number;
-    name: string;
-}
 
 interface Props {
     location: Location;
@@ -28,28 +23,74 @@ export default function LocationPicker({ location, onLocationChange }: Props) {
     const [results, setResults] = useState<GeoResult[]>([]);
     const [searching, setSearching] = useState(false);
     const [gpsLoading, setGpsLoading] = useState(false);
-    const debounceRef = useRef<ReturnType<typeof setTimeout>>(null!);
+    const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Clear timers/requests on unmount
+    useEffect(() => {
+        return () => {
+            if (debounceRef.current) clearTimeout(debounceRef.current);
+            abortRef.current?.abort();
+        };
+    }, []);
+
+    // Close dropdown on outside click or Escape
+    useEffect(() => {
+        if (!open) return;
+
+        function handleClickOutside(e: MouseEvent) {
+            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        }
+        function handleKeyDown(e: KeyboardEvent) {
+            if (e.key === 'Escape') setOpen(false);
+        }
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [open]);
 
     async function search(q: string) {
-        if (q.length < 2) { setResults([]); return; }
+        abortRef.current?.abort();
+        if (q.trim().length < 2) {
+            setResults([]);
+            setSearching(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        abortRef.current = controller;
         setSearching(true);
         try {
             const res = await fetch(
-                `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=pl&format=json`
+                `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.trim())}&count=6&language=pl&format=json`,
+                { signal: controller.signal },
             );
             const data = await res.json();
-            setResults(data.results || []);
+            if (!controller.signal.aborted) {
+                setResults(data.results || []);
+            }
         } catch {
-            setResults([]);
+            if (!controller.signal.aborted) {
+                setResults([]);
+            }
         } finally {
-            setSearching(false);
+            if (!controller.signal.aborted) {
+                setSearching(false);
+            }
         }
     }
 
     function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
         const q = e.target.value;
         setQuery(q);
-        clearTimeout(debounceRef.current);
+        if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => search(q), 350);
     }
 
@@ -70,27 +111,34 @@ export default function LocationPicker({ location, onLocationChange }: Props) {
         navigator.geolocation.getCurrentPosition(
             async pos => {
                 const { latitude, longitude } = pos.coords;
-                // Reverse geocode with Open-Meteo (just pick nearby city name)
                 let name = `${latitude.toFixed(2)}°N, ${longitude.toFixed(2)}°E`;
                 try {
                     const res = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=pl`
+                        `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=pl`,
                     );
                     const data = await res.json();
                     name = data.address?.city || data.address?.town || data.address?.village || data.display_name || name;
-                } catch { /* use coordinates */ }
+                } catch {
+                    // Fallback to coordinates
+                }
                 onLocationChange({ lat: latitude, lon: longitude, name });
                 setGpsLoading(false);
                 setOpen(false);
             },
             () => setGpsLoading(false),
-            { timeout: 10000 }
+            { timeout: 10000 },
         );
     }
 
     return (
-        <div className="loc-picker">
-            <button className="loc-trigger" onClick={() => setOpen(o => !o)} title="Zmień lokalizację">
+        <div className="loc-picker" ref={containerRef}>
+            <button
+                type="button"
+                className="loc-trigger"
+                onClick={() => setOpen(o => !o)}
+                title="Zmień lokalizację"
+                aria-expanded={open}
+            >
                 📍 {location.name}
             </button>
 
@@ -105,7 +153,13 @@ export default function LocationPicker({ location, onLocationChange }: Props) {
                             onChange={handleInput}
                             autoFocus
                         />
-                        <button className="loc-gps-btn" onClick={useGPS} disabled={gpsLoading} title="Użyj mojej lokalizacji">
+                        <button
+                            type="button"
+                            className="loc-gps-btn"
+                            onClick={useGPS}
+                            disabled={gpsLoading}
+                            title="Użyj mojej lokalizacji"
+                        >
                             {gpsLoading ? '⏳' : '🎯'}
                         </button>
                     </div>
@@ -113,14 +167,25 @@ export default function LocationPicker({ location, onLocationChange }: Props) {
                     {results.length > 0 && (
                         <ul className="loc-results">
                             {results.map((r, i) => (
-                                <li key={i} onClick={() => pick(r)}>
+                                <li
+                                    key={`${r.name}-${r.latitude}-${r.longitude}-${i}`}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => pick(r)}
+                                    onKeyDown={e => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            pick(r);
+                                        }
+                                    }}
+                                >
                                     <span className="loc-city">{r.name}</span>
                                     <span className="loc-region">{[r.admin1, r.country].filter(Boolean).join(', ')}</span>
                                 </li>
                             ))}
                         </ul>
                     )}
-                    {!searching && query.length >= 2 && results.length === 0 && (
+                    {!searching && query.trim().length >= 2 && results.length === 0 && (
                         <div className="loc-status">Brak wyników</div>
                     )}
                 </div>

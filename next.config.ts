@@ -7,11 +7,6 @@ const nextConfig: NextConfig = {
       { hostname: 'apod.nasa.gov' },
     ],
   },
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '20mb',
-    },
-  },
   serverExternalPackages: ['cloudinary'],
 };
 

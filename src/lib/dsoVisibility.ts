@@ -114,7 +114,8 @@ export function calculateVisibility(
     raHours: number,
     decDeg: number,
     latDeg: number,
-    lonDeg: number
+    lonDeg: number,
+    now: Date = new Date()
 ): VisibilityData {
     // Max altitude = 90 - |lat - dec|
     const maxAltitude = 90 - Math.abs(latDeg - decDeg);
@@ -133,7 +134,6 @@ export function calculateVisibility(
     const bestMonths = getBestMonths(raHours);
 
     // Current altitude
-    const now = new Date();
     const lst = getLocalSiderealTime(now, lonDeg);
     const currentAltitude = Math.round(calculateAltitude(raHours, decDeg, latDeg, lst) * 10) / 10;
     const isAboveHorizon = currentAltitude > 0;

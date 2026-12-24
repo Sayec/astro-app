@@ -19,9 +19,14 @@
     justify-content: center;
 }
 
-.nav-btn:hover {
+.nav-btn:hover:not(:disabled) {
     background: rgba(99, 102, 241, 0.3);
     border-color: rgba(99, 102, 241, 0.5);
+}
+
+.nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
 .apod-date {
@@ -65,6 +70,7 @@
     border-radius: 6px;
     font-size: 0.7rem;
     font-weight: 700;
+    font-family: inherit;
     cursor: pointer;
     border: 1px solid rgba(167, 139, 250, 0.3);
     transition: all 0.2s;

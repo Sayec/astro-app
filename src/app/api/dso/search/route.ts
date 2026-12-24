@@ -1,5 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { calculateVisibility } from '@/lib/dsoVisibility';
+import { parseLocationParams } from '@/lib/location';
+import type { DSOSearchResult } from '@/types';
+
+interface AstronomyAPICrossId {
+    name: string;
+}
+
+interface AstronomyAPISearchItem {
+    id: string;
+    name: string;
+    type: { name: string; id: string };
+    subType?: { id: string } | null;
+    position: {
+        equatorial: {
+            rightAscension: { hours: string; string: string };
+            declination: { degrees: string; string: string };
+        };
+        constellation?: { name: string; short: string };
+    };
+    crossIdentification?: AstronomyAPICrossId[];
+}
+
+interface AstronomyAPISearchResponse {
+    data?: AstronomyAPISearchItem[];
+}
 
 function getAuthString(): string {
     const appId = process.env.ASTRONOMY_APP_ID || '';
@@ -11,19 +36,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const term = (searchParams.get('q') || '').trim();
     if (!term || term.length < 2) {
-        return NextResponse.json({ results: [] });
+        return NextResponse.json<{ results: DSOSearchResult[] }>({ results: [] });
     }
 
-    const lat = parseFloat(searchParams.get('lat') as string) || parseFloat(process.env.DEFAULT_LAT || '51.20');
-    const lon = parseFloat(searchParams.get('lon') as string) || parseFloat(process.env.DEFAULT_LON || '19.93');
-
-    const authString = getAuthString();
+    const { lat, lon } = parseLocationParams(searchParams);
     const searchUrl = `https://api.astronomyapi.com/api/v2/search?term=${encodeURIComponent(term)}&match_type=fuzzy&limit=8`;
 
     try {
         const response = await fetch(searchUrl, {
-            headers: { 'Authorization': `Basic ${authString}` },
-            next: { revalidate: 60 } // 1 minute cache
+            headers: { Authorization: `Basic ${getAuthString()}` },
+            next: { revalidate: 60 },
         });
 
         if (!response.ok) {
@@ -32,16 +54,15 @@ export async function GET(request: NextRequest) {
             throw new Error(`AstronomyAPI error: ${response.status}`);
         }
 
-        const apiData = await response.json();
+        const apiData = (await response.json()) as AstronomyAPISearchResponse;
+        const now = new Date();
 
-        const results = (apiData.data || []).map((item: any) => {
-            const raHours = parseFloat(item.position.equatorial.rightAscension.hours);
-            const decDeg = parseFloat(item.position.equatorial.declination.degrees);
-            const visibility = calculateVisibility(raHours, decDeg, lat, lon);
+        const results: DSOSearchResult[] = (apiData.data || []).map((item) => {
+            const raHours = Number.parseFloat(item.position.equatorial.rightAscension.hours);
+            const decDeg = Number.parseFloat(item.position.equatorial.declination.degrees);
+            const visibility = calculateVisibility(raHours, decDeg, lat, lon, now);
 
-            const allNames = item.crossIdentification
-                .map((ci: any) => ci.name)
-                .filter((n: string, i: number, arr: string[]) => arr.indexOf(n) === i);
+            const allNames = [...new Set((item.crossIdentification || []).map(ci => ci.name))];
 
             return {
                 id: item.id,
@@ -58,8 +79,7 @@ export async function GET(request: NextRequest) {
             };
         });
 
-        // Type is just infered as any above but we can force it through NextResponse
-        return NextResponse.json<{ results: any[] }>({ results });
+        return NextResponse.json<{ results: DSOSearchResult[] }>({ results });
     } catch (error) {
         console.error('[DSO Search] Error:', error);
         return NextResponse.json({ error: 'Failed to search objects' }, { status: 500 });

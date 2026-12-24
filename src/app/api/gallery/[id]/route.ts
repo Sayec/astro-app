@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isValidAdminKey } from '@/lib/auth';
 import { deleteImage } from '@/lib/cloudinary';
 import { deleteGalleryItem } from '@/lib/gallery';
 
@@ -6,17 +7,18 @@ export async function DELETE(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
-    const { id } = await params;
-
     const adminKey = request.headers.get('x-admin-key');
-    if (!adminKey || adminKey !== process.env.ADMIN_KEY) {
+    if (!isValidAdminKey(adminKey)) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     try {
-        const publicId = decodeURIComponent(id);
+        const { id } = await params;
+        const publicId = decodeURIComponent(id).trim();
+        if (!publicId || publicId.includes('..')) {
+            return NextResponse.json({ error: 'Invalid photo ID' }, { status: 400 });
+        }
 
-        // Delete from Cloudinary and KV in parallel
         await Promise.all([
             deleteImage(publicId),
             deleteGalleryItem(publicId),

@@ -1,55 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMoonPhase } from '@/lib/moonPhase';
+import { parseLocationParams } from '@/lib/location';
+import { getOrSetCache } from '@/lib/redis';
 import type { SkyData } from '@/types';
-import { redis } from '@/lib/redis';
+
+const CACHE_TTL_SECONDS = 3600; // 1 hour
+const TWILIGHT_OFFSET_MS = 90 * 60 * 1000; // 1.5h
+
+/** Parse Open-Meteo local wall-clock timestamp ("YYYY-MM-DDTHH:mm") as UTC epoch ms. */
+function parseWallClockMs(timestamp: string): number {
+    const [datePart, timePart = '00:00'] = timestamp.split('T');
+    const [year, month, day] = datePart.split('-').map(Number);
+    const [hour, minute] = timePart.split(':').map(Number);
+    return Date.UTC(year, month - 1, day, hour, minute);
+}
+
+function formatWallClockTime(ms: number): string {
+    const d = new Date(ms);
+    return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}
 
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
-    const lat = searchParams.get('lat') || process.env.DEFAULT_LAT || '51.20';
-    const lon = searchParams.get('lon') || process.env.DEFAULT_LON || '19.93';
-
-    const cacheKey = `cache:sky:${lat}:${lon}`;
+    const { lat, lon, cacheKey: locKey } = parseLocationParams(searchParams);
+    const cacheKey = `cache:sky:${locKey}`;
 
     try {
-        const cached = await redis.get<SkyData>(cacheKey);
-        if (cached) return NextResponse.json<SkyData>(cached);
-    } catch(e) {}
+        const skyData = await getOrSetCache<SkyData>(cacheKey, CACHE_TTL_SECONDS, async () => {
+            const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&daily=sunrise,sunset&timezone=auto&forecast_days=1`;
+            const response = await fetch(meteoUrl, { cache: 'no-store' });
 
-    try {
-        const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&timezone=auto&forecast_days=1`;
-        
-        const response = await fetch(meteoUrl, { cache: 'no-store' });
-        
-        if (!response.ok) {
-            return Response.json({ error: `Open-Meteo API error: ${response.status}` }, { status: 500 });
-        }
+            if (!response.ok) {
+                throw new Error(`Open-Meteo API error: ${response.status}`);
+            }
 
-        const meteoData = await response.json();
-        const sunrise = meteoData.daily.sunrise[0];
-        const sunset = meteoData.daily.sunset[0];
+            const meteoData = await response.json();
+            const sunrise: string = meteoData.daily.sunrise[0];
+            const sunset: string = meteoData.daily.sunset[0];
 
-        const sunsetDate = new Date(sunset);
-        const sunriseDate = new Date(sunrise);
-        const darkStart = new Date(sunsetDate.getTime() + 90 * 60 * 1000); // +1.5h
-        const darkEnd = new Date(sunriseDate.getTime() - 90 * 60 * 1000);   // -1.5h
+            const sunriseMs = parseWallClockMs(sunrise);
+            const sunsetMs = parseWallClockMs(sunset);
 
-        const dayLengthMs = sunsetDate.getTime() - sunriseDate.getTime();
-        const dayLengthHours = Math.round(dayLengthMs / (1000 * 60 * 60) * 10) / 10;
+            const dayLengthMs = sunsetMs - sunriseMs;
+            const dayLengthHours = Math.round((dayLengthMs / (1000 * 60 * 60)) * 10) / 10;
 
-        const moon = getMoonPhase(new Date());
-
-        const skyData: SkyData = {
-            moon,
-            sunrise: sunrise.split('T')[1] || sunrise,
-            sunset: sunset.split('T')[1] || sunset,
-            dayLengthHours,
-            darkHoursStart: darkStart.toTimeString().slice(0, 5),
-            darkHoursEnd: darkEnd.toTimeString().slice(0, 5),
-        };
-
-        try {
-            await redis.set(cacheKey, skyData, { ex: 3600 }); // 1 godzina 
-        } catch(e) {}
+            return {
+                moon: getMoonPhase(new Date()),
+                sunrise: sunrise.split('T')[1] || sunrise,
+                sunset: sunset.split('T')[1] || sunset,
+                dayLengthHours,
+                darkHoursStart: formatWallClockTime(sunsetMs + TWILIGHT_OFFSET_MS),
+                darkHoursEnd: formatWallClockTime(sunriseMs - TWILIGHT_OFFSET_MS),
+            };
+        });
 
         return NextResponse.json<SkyData>(skyData);
     } catch (error) {

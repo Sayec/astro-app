@@ -5,3 +5,4 @@ export * from './satellites';
 export * from './gallery';
 export * from './dso';
 export * from './topObjects';
+export * from './location';

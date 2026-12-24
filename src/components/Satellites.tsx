@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { fetchSatellites } from '@/api';
-import type { SatellitePass } from '@/types';
-import { Location } from './LocationPicker';
+import { useApiData } from '@/hooks/useApiData';
+import type { Location } from '@/types';
 import './Satellites.css';
 
 function formatUTC(utc: number): string {
@@ -13,7 +12,7 @@ function formatUTC(utc: number): string {
 
 function isSoon(utc: number): boolean {
     const now = Date.now() / 1000;
-    return utc > now && utc - now < 3600; // within 1 hour
+    return utc > now && utc - now < 3600;
 }
 
 function getMagClass(mag: number): string {
@@ -24,19 +23,15 @@ function getMagClass(mag: number): string {
 }
 
 export default function Satellites({ location }: { location: Location }) {
-    const [passes, setPasses] = useState<SatellitePass[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        setLoading(true);
-        fetchSatellites(location.lat, location.lon)
-            .then(res => { setPasses(res.passes); setLoading(false); })
-            .catch(err => { setError(err.message); setLoading(false); });
-    }, [location]);
+    const { data, loading, error } = useApiData(
+        signal => fetchSatellites(location.lat, location.lon, signal),
+        [location.lat, location.lon],
+    );
 
     if (loading) return <div className="module-card loading">⏳ Ładowanie przelotów satelitów...</div>;
     if (error) return <div className="module-card error">❌ {error}</div>;
+
+    const passes = data?.passes ?? [];
 
     return (
         <div className="module-card satellites">
@@ -49,8 +44,8 @@ export default function Satellites({ location }: { location: Location }) {
                 <div className="no-passes">Brak widocznych przelotów w najbliższych dniach 😔</div>
             ) : (
                 <div className="passes-list">
-                    {passes.map((pass, i) => (
-                        <div key={i} className={`pass-row ${isSoon(pass.startUTC) ? 'soon' : ''}`}>
+                    {passes.map((pass) => (
+                        <div key={`${pass.satid}-${pass.startUTC}`} className={`pass-row ${isSoon(pass.startUTC) ? 'soon' : ''}`}>
                             <div className="pass-sat">
                                 <span className="sat-icon">{pass.satname === 'ISS' ? '🏠' : pass.satname === 'Hubble' ? '🔭' : '🛰️'}</span>
                                 <span className="sat-name">{pass.satname}</span>

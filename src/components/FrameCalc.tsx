@@ -1,18 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { fetchSky } from '@/api';
+import { useState } from 'react';
 import type { SkyData } from '@/types';
-import { Location } from './LocationPicker';
 import './FrameCalc.css';
 
+interface FrameCalcProps {
+    data: SkyData | null;
+    loading: boolean;
+}
+
 function parseDarkWindow(start: string, end: string): number {
-    // start = "20:55", end = "03:29" — calculate minutes between them
     const [sh, sm] = start.split(':').map(Number);
     const [eh, em] = end.split(':').map(Number);
-    let startMin = sh * 60 + sm;
+    const startMin = sh * 60 + sm;
     let endMin = eh * 60 + em;
-    if (endMin <= startMin) endMin += 24 * 60; // crosses midnight
+    if (endMin <= startMin) endMin += 24 * 60;
     return endMin - startMin;
 }
 
@@ -23,28 +25,22 @@ function formatDuration(totalMinutes: number): string {
     return `${h}h ${m}min`;
 }
 
-export default function FrameCalc({ location }: { location: Location }) {
-    const [skyData, setSkyData] = useState<SkyData | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [exposureSec, setExposureSec] = useState(30);
-    const [ditheringSec, setDitheringSec] = useState(10);
-
-    useEffect(() => {
-        setLoading(true);
-        fetchSky(location.lat, location.lon)
-            .then(res => { setSkyData(res); setLoading(false); })
-            .catch(() => setLoading(false));
-    }, [location]);
+export default function FrameCalc({ data: skyData, loading }: FrameCalcProps) {
+    const [exposureInput, setExposureInput] = useState('30');
+    const [ditheringInput, setDitheringInput] = useState('10');
 
     if (loading) return <div className="module-card loading">⏳ Ładowanie...</div>;
     if (!skyData) return null;
+
+    const exposureSec = Math.max(1, Math.min(3600, Number.parseInt(exposureInput, 10) || 1));
+    const ditheringSec = Math.max(0, Math.min(300, Number.parseInt(ditheringInput, 10) || 0));
 
     const darkMinutes = parseDarkWindow(skyData.darkHoursStart, skyData.darkHoursEnd);
     const cycleSeconds = exposureSec + ditheringSec;
     const totalFrames = cycleSeconds > 0 ? Math.floor((darkMinutes * 60) / cycleSeconds) : 0;
     const totalExposureMin = (totalFrames * exposureSec) / 60;
     const usedPercent = cycleSeconds > 0
-        ? Math.min(100, Math.round((totalFrames * cycleSeconds) / (darkMinutes * 60) * 100))
+        ? Math.min(100, Math.round(((totalFrames * cycleSeconds) / (darkMinutes * 60)) * 100))
         : 0;
 
     return (
@@ -65,8 +61,9 @@ export default function FrameCalc({ location }: { location: Location }) {
                             type="number"
                             min={1}
                             max={3600}
-                            value={exposureSec}
-                            onChange={e => setExposureSec(Math.max(1, Number(e.target.value)))}
+                            value={exposureInput}
+                            onChange={e => setExposureInput(e.target.value)}
+                            onBlur={() => setExposureInput(String(exposureSec))}
                         />
                     </div>
                     <div className="fc-field">
@@ -76,8 +73,9 @@ export default function FrameCalc({ location }: { location: Location }) {
                             type="number"
                             min={0}
                             max={300}
-                            value={ditheringSec}
-                            onChange={e => setDitheringSec(Math.max(0, Number(e.target.value)))}
+                            value={ditheringInput}
+                            onChange={e => setDitheringInput(e.target.value)}
+                            onBlur={() => setDitheringInput(String(ditheringSec))}
                         />
                     </div>
                 </div>
@@ -97,7 +95,6 @@ export default function FrameCalc({ location }: { location: Location }) {
                     </div>
                 </div>
 
-                {/* Progress bar */}
                 <div className="fc-progress-track">
                     <div
                         className="fc-progress-bar"

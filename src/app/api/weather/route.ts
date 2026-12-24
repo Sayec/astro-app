@@ -1,31 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { AstroWeatherResponse } from '@/types';
-import { redis } from '@/lib/redis';
+import { parseLocationParams } from '@/lib/location';
+import { getOrSetCache } from '@/lib/redis';
+
+const CACHE_TTL_SECONDS = 600; // 10 min
 
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
-    const lat = searchParams.get('lat') || process.env.DEFAULT_LAT || '51.20';
-    const lon = searchParams.get('lon') || process.env.DEFAULT_LON || '19.93';
-
-    const cacheKey = `cache:weather:${lat}:${lon}`;
-    
-    try {
-        const cached = await redis.get<AstroWeatherResponse>(cacheKey);
-        if (cached) return NextResponse.json<AstroWeatherResponse>(cached);
-    } catch(e) { /* ignore redis read error */ }
-
-    const url = `http://www.7timer.info/bin/api.pl?product=astro&lon=${lon}&lat=${lat}&output=json`;
+    const { lat, lon, cacheKey: locKey } = parseLocationParams(searchParams);
+    const cacheKey = `cache:weather:${locKey}`;
 
     try {
-        const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) {
-            return NextResponse.json({ error: `7Timer API error: ${response.status}` }, { status: 500 });
-        }
-        const data = await response.json();
-        
-        try {
-            await redis.set(cacheKey, data, { ex: 600 }); // { ex: 600 } to nasze ustalone 'interval' na 10 minut
-        } catch(e) { /* ignore redis save error */ }
+        const data = await getOrSetCache<AstroWeatherResponse>(cacheKey, CACHE_TTL_SECONDS, async () => {
+            const url = `https://www.7timer.info/bin/api.pl?product=astro&lon=${encodeURIComponent(lon)}&lat=${encodeURIComponent(lat)}&output=json`;
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`7Timer API error: ${response.status}`);
+            }
+            return response.json() as Promise<AstroWeatherResponse>;
+        });
 
         return NextResponse.json<AstroWeatherResponse>(data);
     } catch (error) {
