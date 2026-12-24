@@ -1,7 +1,9 @@
+import { Horizon, Observer } from 'astronomy-engine';
+
 /**
  * DSO Visibility Calculator
- * Computes object visibility based on RA/Dec and observer location.
- * All calculations use standard spherical astronomy formulas.
+ * Computes object visibility using astronomy-engine for topocentric altitude
+ * (with atmospheric refraction) and standard seasonal best-month estimation.
  */
 
 export interface VisibilityData {
@@ -13,7 +15,7 @@ export interface VisibilityData {
     neverRises: boolean;
     /** Best months for observation (1-12) */
     bestMonths: number[];
-    /** Current approximate altitude (degrees, can be negative) */
+    /** Current altitude (degrees, can be negative) */
     currentAltitude: number;
     /** Whether the object is currently above the horizon */
     isAboveHorizon: boolean;
@@ -25,68 +27,16 @@ export interface VisibilityData {
 
 const MONTH_NAMES_PL = [
     'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
-    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień',
 ];
 
-function degToRad(deg: number): number {
-    return deg * Math.PI / 180;
-}
-
-function radToDeg(rad: number): number {
-    return rad * 180 / Math.PI;
-}
-
-/**
- * Calculate Local Sidereal Time (LST) in hours
- */
-function getLocalSiderealTime(date: Date, lonDeg: number): number {
-    const jd = (date.getTime() / 86400000) + 2440587.5;
-
-    const T = (jd - 2451545.0) / 36525.0;
-    let gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0)
-        + 0.000387933 * T * T - T * T * T / 38710000.0;
-
-    gmst = ((gmst % 360) + 360) % 360; // normalize to 0-360
-    let lst = gmst + lonDeg;
-    lst = ((lst % 360) + 360) % 360;
-    return lst / 15.0; // convert to hours
-}
-
-/**
- * Calculate altitude of an object given its RA/Dec, observer location, and LST
- */
-function calculateAltitude(raHours: number, decDeg: number, latDeg: number, lstHours: number): number {
-    const ha = (lstHours - raHours) * 15; // hour angle in degrees
-    const latRad = degToRad(latDeg);
-    const decRad = degToRad(decDeg);
-    const haRad = degToRad(ha);
-
-    const sinAlt = Math.sin(latRad) * Math.sin(decRad) +
-        Math.cos(latRad) * Math.cos(decRad) * Math.cos(haRad);
-
-    return radToDeg(Math.asin(Math.min(1, Math.max(-1, sinAlt))));
-}
-
-/**
- * Calculate the best months for observing a DSO based on its RA.
- * An object culminates at midnight when the Sun is at RA_opposite = RA + 12h.
- * Sun RA ≈ 0h at vernal equinox (~March 21), moving ~2h/month.
- * So: peak_month = ((RA + 12) mod 24) / 2 + 3  (1-indexed months)
- */
 function getBestMonths(raHours: number): number[] {
-    // Sun is at RA = (month - 3) * 2 (approximately, where month is 1-indexed)
-    // Object transits at midnight when Sun RA = (RA + 12) mod 24
-    // So: (month - 3) * 2 = (RA + 12) mod 24
-    //     month = ((RA + 12) mod 24) / 2 + 3
-
-    const sunOppositeRA = ((raHours + 12) % 24);
-    const peakMonthFloat = sunOppositeRA / 2 + 3; // 1-indexed
-    // Wrap around: if > 12, subtract 12
-    const peakMonth = ((peakMonthFloat - 1) % 12) + 1; // normalize to 1-12
+    const sunOppositeRA = (raHours + 12) % 24;
+    const peakMonthFloat = sunOppositeRA / 2 + 3;
+    const peakMonth = ((peakMonthFloat - 1) % 12) + 1;
     const peak = Math.round(peakMonth);
     const peakNorm = peak > 12 ? peak - 12 : (peak < 1 ? peak + 12 : peak);
 
-    // Return 5 months centered on peak
     const months: number[] = [];
     for (let offset = -2; offset <= 2; offset++) {
         let m = peakNorm + offset;
@@ -115,34 +65,28 @@ export function calculateVisibility(
     decDeg: number,
     latDeg: number,
     lonDeg: number,
-    now: Date = new Date()
+    now: Date = new Date(),
 ): VisibilityData {
-    // Max altitude = 90 - |lat - dec|
     const maxAltitude = 90 - Math.abs(latDeg - decDeg);
 
-    // Circumpolar check: dec > 90 - |lat| (for northern hemisphere)
     const isCircumpolar = latDeg >= 0
         ? decDeg > (90 - latDeg)
         : decDeg < -(90 + latDeg);
 
-    // Never rises check: dec < -(90 - |lat|) (for northern hemisphere)
     const neverRises = latDeg >= 0
         ? decDeg < -(90 - latDeg)
         : decDeg > (90 + latDeg);
 
-    // Best months
     const bestMonths = getBestMonths(raHours);
 
-    // Current altitude
-    const lst = getLocalSiderealTime(now, lonDeg);
-    const currentAltitude = Math.round(calculateAltitude(raHours, decDeg, latDeg, lst) * 10) / 10;
+    const observer = new Observer(latDeg, lonDeg, 0);
+    const hor = Horizon(now, observer, raHours, decDeg, 'normal');
+    const currentAltitude = Math.round(hor.altitude * 10) / 10;
     const isAboveHorizon = currentAltitude > 0;
 
-    // Season
     const bestSeason = getSeasonName(bestMonths);
 
-    // Recommendation
-    const currentMonth = now.getMonth() + 1; // 1-indexed
+    const currentMonth = now.getMonth() + 1;
     const isInBestPeriod = bestMonths.includes(currentMonth);
     let recommendation: string;
 

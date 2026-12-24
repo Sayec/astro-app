@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchWeather } from '@/api';
-import { useApiData } from '@/hooks/useApiData';
 import {
     CLOUD_LABELS,
     SEEING_LABELS,
@@ -11,16 +9,17 @@ import {
     getQualityClass,
     groupWeatherByDay,
 } from '@/lib/weatherFormat';
-import type { Location } from '@/types';
+import type { AstroWeatherResponse } from '@/types';
 import WeatherHourlyDetail from '@/components/weather/WeatherHourlyDetail';
 import './AstroWeather.css';
 
-export default function AstroWeather({ location }: { location: Location }) {
-    const { data, loading, error } = useApiData(
-        signal => fetchWeather(location.lat, location.lon, signal),
-        [location.lat, location.lon],
-    );
+interface AstroWeatherProps {
+    data: AstroWeatherResponse | null;
+    loading: boolean;
+    error: string;
+}
 
+export default function AstroWeather({ data, loading, error }: AstroWeatherProps) {
     const [expandedDay, setExpandedDay] = useState<number>(-1);
     const [closingDay, setClosingDay] = useState<number>(-1);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

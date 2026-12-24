@@ -48,14 +48,17 @@
 }
 
 .moon-illumination {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: rgba(255, 255, 255, 0.72);
     margin-top: 1px;
 }
 
-.moon-age {
+.moon-rise-set {
+    display: flex;
+    gap: 12px;
     font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(165, 180, 252, 0.85);
+    margin-top: 2px;
 }
 
 .moon-upcoming {
@@ -165,8 +168,13 @@
 .obs-quality {
     padding: 8px 12px;
     border-radius: 10px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     text-align: center;
+    line-height: 1.35;
+}
+
+.verdict-detail {
+    opacity: 0.9;
 }
 
 .obs-quality.great {

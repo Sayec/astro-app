@@ -1,5 +1,6 @@
 'use client';
 
+import type { TonightVerdict } from '@/lib/tonightVerdict';
 import type { SkyData } from '@/types';
 import './TonightSky.css';
 
@@ -7,14 +8,28 @@ interface TonightSkyProps {
     data: SkyData | null;
     loading: boolean;
     error: string;
+    verdict?: TonightVerdict | null;
 }
 
-export default function TonightSky({ data, loading, error }: TonightSkyProps) {
+export default function TonightSky({ data, loading, error, verdict }: TonightSkyProps) {
     if (loading) return <div className="module-card loading">⏳ Ładowanie danych o niebie...</div>;
     if (error) return <div className="module-card error">❌ {error}</div>;
     if (!data) return null;
 
     const illum = data.moon.illumination;
+    const isAstronomical = data.astronomicalNight ?? true;
+
+    const verdictClass = verdict
+        ? verdict.level === 'go'
+            ? 'great'
+            : verdict.level === 'maybe'
+                ? 'ok'
+                : 'bad'
+        : illum <= 30
+            ? 'great'
+            : illum <= 60
+                ? 'ok'
+                : 'bad';
 
     return (
         <div className="module-card tonight-sky">
@@ -32,8 +47,11 @@ export default function TonightSky({ data, loading, error }: TonightSkyProps) {
                     </div>
                     <div className="moon-info">
                         <div className="moon-phase-name">{data.moon.phase}</div>
-                        <div className="moon-illumination">{illum}% oświetlenia</div>
-                        <div className="moon-age">Dzień {data.moon.ageDays} cyklu</div>
+                        <div className="moon-illumination">{illum}% oświetlenia • dzień {data.moon.ageDays}</div>
+                        <div className="moon-rise-set">
+                            <span>↑ {data.moonrise ?? '—'}</span>
+                            <span>↓ {data.moonset ?? '—'}</span>
+                        </div>
                         <div className="moon-upcoming">
                             <div className="moon-event">
                                 <span className="moon-event-icon">🌕</span>
@@ -68,20 +86,31 @@ export default function TonightSky({ data, loading, error }: TonightSkyProps) {
                     </div>
                     <div className="time-item">
                         <span className="time-icon">☀️</span>
-                        <span className="time-label">Długość dnia</span>
+                        <span className="time-label">Dzień</span>
                         <span className="time-value">{data.dayLengthHours}h</span>
                     </div>
                     <div className="time-item highlight">
                         <span className="time-icon">🔭</span>
-                        <span className="time-label">Ciemne niebo</span>
+                        <span className="time-label">
+                            {isAstronomical ? 'Noc astronomiczna' : 'Zmierzch żeglarski'}
+                        </span>
                         <span className="time-value">{data.darkHoursStart} – {data.darkHoursEnd}</span>
                     </div>
                 </div>
 
-                <div className={`obs-quality ${illum <= 30 ? 'great' : illum <= 60 ? 'ok' : 'bad'}`}>
-                    {illum <= 30 && '🟢 Świetna noc na deep-sky! Mało światła Księżyca.'}
-                    {illum > 30 && illum <= 60 && '🟡 Dobra noc na jasne obiekty i planety.'}
-                    {illum > 60 && '🔴 Dużo poświaty Księżyca – trudne warunki dla mgławic.'}
+                <div className={`obs-quality ${verdictClass}`}>
+                    {verdict ? (
+                        <>
+                            <strong>{verdict.emoji} Dziś: {verdict.badge}</strong>
+                            <span className="verdict-detail"> — {verdict.summary}</span>
+                        </>
+                    ) : (
+                        <>
+                            {illum <= 30 && '🟢 Świetna noc na deep-sky! Mało światła Księżyca.'}
+                            {illum > 30 && illum <= 60 && '🟡 Dobra noc na jasne obiekty i planety.'}
+                            {illum > 60 && '🔴 Dużo poświaty Księżyca – trudne warunki dla mgławic.'}
+                        </>
+                    )}
                 </div>
             </div>
         </div>

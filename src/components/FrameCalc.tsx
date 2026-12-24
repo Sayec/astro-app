@@ -35,6 +35,7 @@ export default function FrameCalc({ data: skyData, loading }: FrameCalcProps) {
     const exposureSec = Math.max(1, Math.min(3600, Number.parseInt(exposureInput, 10) || 1));
     const ditheringSec = Math.max(0, Math.min(300, Number.parseInt(ditheringInput, 10) || 0));
 
+    const isAstronomical = skyData.astronomicalNight ?? true;
     const darkMinutes = parseDarkWindow(skyData.darkHoursStart, skyData.darkHoursEnd);
     const cycleSeconds = exposureSec + ditheringSec;
     const totalFrames = cycleSeconds > 0 ? Math.floor((darkMinutes * 60) / cycleSeconds) : 0;
@@ -48,7 +49,7 @@ export default function FrameCalc({ data: skyData, loading }: FrameCalcProps) {
             <div className="module-header">
                 <h2>📷 Kalkulator klatek</h2>
                 <span className="module-subtitle">
-                    Ciemne niebo: {skyData.darkHoursStart} – {skyData.darkHoursEnd} ({formatDuration(darkMinutes)})
+                    {isAstronomical ? 'Noc astr.' : 'Zmierzch żegl.'}: {skyData.darkHoursStart} – {skyData.darkHoursEnd} ({formatDuration(darkMinutes)})
                 </span>
             </div>
 

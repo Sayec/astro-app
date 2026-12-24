@@ -7,7 +7,35 @@
 }
 
 .skymap-header {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+}
+
+.skymap-toggles {
+    display: flex;
+    gap: 6px;
+}
+
+.skymap-toggle {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.5);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.skymap-toggle:hover {
+    color: rgba(255, 255, 255, 0.85);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.skymap-toggle.active {
+    background: rgba(34, 211, 238, 0.14);
+    border-color: rgba(34, 211, 238, 0.35);
+    color: var(--accent-cyan);
 }
 
 .skymap-wrapper {
@@ -87,6 +115,42 @@
     right: calc(50% - min(50cqw, 50cqh) + 10px);
     top: 50%;
     transform: translateY(-50%);
+}
+
+.skymap-legend {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.72);
+    flex-shrink: 0;
+}
+
+.skymap-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.skymap-legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.skymap-legend-alt {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.skymap-legend-empty {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.7rem;
 }
 
 @media (max-width: 1024px) {

@@ -1,12 +1,12 @@
 export interface MoonPhaseData {
-    phase: string;           // "New Moon", "Waxing Crescent", etc.
+    phase: string;
     illumination: number;    // 0-100%
     ageDays: number;         // days into lunar cycle
     emoji: string;
-    nextFullMoon: string;    // formatted date of next full moon
-    nextNewMoon: string;     // formatted date of next new moon
-    daysToFullMoon: number;  // days until next full moon
-    daysToNewMoon: number;   // days until next new moon
+    nextFullMoon: string;
+    nextNewMoon: string;
+    daysToFullMoon: number;
+    daysToNewMoon: number;
 }
 
 export interface SkyData {
@@ -14,6 +14,14 @@ export interface SkyData {
     sunrise: string;
     sunset: string;
     dayLengthHours: number;
-    darkHoursStart: string;  // ~1h after sunset (astronomical twilight)
-    darkHoursEnd: string;    // ~1h before sunrise
+    darkHoursStart: string;       // Astronomical dusk (-18°), or nautical (-12°) fallback
+    darkHoursEnd: string;         // Astronomical dawn (-18°), or nautical (-12°) fallback
+    astronomicalNight: boolean;   // false during summer white nights (Sun never drops below -18°)
+    moonrise: string | null;
+    moonset: string | null;
+    darkHoursStartISO: string | null;
+    darkHoursEndISO: string | null;
+    sunsetISO: string | null;
+    sunriseISO: string | null;
+    timezone: string;
 }
