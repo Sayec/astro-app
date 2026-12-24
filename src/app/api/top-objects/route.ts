@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     try {
         const { searchParams } = new URL(request.url);
         const { lat, lon, cacheKey: locKey } = parseLocationParams(searchParams);
-        const cacheKey = `cache:top-objects:${locKey}`;
+        const cacheKey = `cache:top-objects:v2:${locKey}`;
 
         const resultData = await getOrSetCache<TopObjectsResponse>(cacheKey, CACHE_TTL_SECONDS, async () => {
             const now = new Date();
@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
                         currentAltitude: Math.round(vis.currentAltitude),
                         isAboveHorizon: vis.isAboveHorizon,
                         bestSeason: vis.bestSeason,
+                        sizeArcmin: obj.sizeArcmin,
                     },
                 });
             }

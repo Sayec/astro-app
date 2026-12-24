@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchTopObjects } from '@/api';
 import { useApiData } from '@/hooks/useApiData';
+import { DEFAULT_RIG, evaluateObjectFit, getMoonTip } from '@/lib/fov';
 import type { Location, TopObjectItem } from '@/types';
+import FovPreview from '@/components/FovPreview';
 import './TopObjects.css';
 
 const CLOSE_ANIMATION_MS = 220;
@@ -52,50 +54,77 @@ function TopObjectExpanded({ obj, moonIllumination, origin, closing, onClose }: 
         };
     }, [onClose]);
 
+    const sizeArcmin: [number, number] | null = obj.sizeArcmin ?? null;
+    const fit = sizeArcmin ? evaluateObjectFit(sizeArcmin, DEFAULT_RIG) : null;
+    const moonTip = getMoonTip(obj.type, moonIllumination);
+
     return (
         <div
             ref={panelRef}
             className={`top-object-expanded ${ratingClass(obj.rating)} ${closing ? 'closing' : 'opening'}`}
             style={{ transformOrigin: origin }}
         >
-            <div className="toe-header">
-                <div className="toe-title-group">
-                    <span className="toe-emoji">{obj.emoji}</span>
-                    <div>
-                        <div className="toe-id-row">
-                            <span className="toe-id">{obj.id}</span>
-                            <span className="toe-type">{obj.type}</span>
-                            <Stars count={obj.rating} />
+            <div className="toe-layout">
+                <div className="toe-main">
+                    <div className="toe-header">
+                        <div className="toe-title-group">
+                            <span className="toe-emoji">{obj.emoji}</span>
+                            <div>
+                                <div className="toe-id-row">
+                                    <span className="toe-id">{obj.id}</span>
+                                    <span className="toe-type">{obj.type}</span>
+                                    {fit && (
+                                        <span className={`toe-fit-badge fit-${fit.level}`}>
+                                            {fit.label} ({fit.maxFillPct}%)
+                                        </span>
+                                    )}
+                                    <Stars count={obj.rating} />
+                                </div>
+                                <h3 className="toe-name">{obj.name}</h3>
+                            </div>
                         </div>
-                        <h3 className="toe-name">{obj.name}</h3>
+                        <button type="button" className="toe-close" onClick={onClose} aria-label="Wróć do listy">
+                            ✕ Wróć
+                        </button>
+                    </div>
+
+                    <p className="toe-reason">
+                        {obj.reason}
+                        {moonTip ? ` • ${moonTip}` : ''}
+                    </p>
+
+                    <div className="toe-stats">
+                        <div className="toe-stat">
+                            <span className="toe-stat-label">Aktualna wys.</span>
+                            <span className={`toe-stat-value ${obj.isAboveHorizon ? 'meta-above' : 'meta-below'}`}>
+                                {obj.isAboveHorizon ? `▲ ${obj.currentAltitude}°` : `▼ ${obj.currentAltitude}°`}
+                            </span>
+                        </div>
+                        <div className="toe-stat">
+                            <span className="toe-stat-label">Maks. wys.</span>
+                            <span className="toe-stat-value">{obj.maxAltitude}°</span>
+                        </div>
+                        <div className="toe-stat">
+                            <span className="toe-stat-label">Sezon</span>
+                            <span className="toe-stat-value">{obj.bestSeason}</span>
+                        </div>
+                        <div className="toe-stat">
+                            <span className="toe-stat-label">Rozmiar</span>
+                            <span className="toe-stat-value">
+                                {sizeArcmin ? `${sizeArcmin[0]}′×${sizeArcmin[1]}′` : '—'}
+                            </span>
+                        </div>
                     </div>
                 </div>
-                <button type="button" className="toe-close" onClick={onClose} aria-label="Wróć do listy">
-                    ✕ Wróć
-                </button>
-            </div>
 
-            <p className="toe-reason">{obj.reason}</p>
-
-            <div className="toe-stats">
-                <div className="toe-stat">
-                    <span className="toe-stat-label">Aktualna wys.</span>
-                    <span className={`toe-stat-value ${obj.isAboveHorizon ? 'meta-above' : 'meta-below'}`}>
-                        {obj.isAboveHorizon ? `▲ ${obj.currentAltitude}°` : `▼ ${obj.currentAltitude}°`}
-                    </span>
-                </div>
-                <div className="toe-stat">
-                    <span className="toe-stat-label">Maks. wysokość</span>
-                    <span className="toe-stat-value">{obj.maxAltitude}°</span>
-                </div>
-                <div className="toe-stat">
-                    <span className="toe-stat-label">Najlepszy sezon</span>
-                    <span className="toe-stat-value">{obj.bestSeason}</span>
-                </div>
-                <div className="toe-stat">
-                    <span className="toe-stat-label">Księżyc</span>
-                    <span className="toe-stat-value">{moonIllumination}%</span>
-                </div>
+                {fit && sizeArcmin && (
+                    <div className="toe-fov-side">
+                        <FovPreview fov={fit.fov} sizeArcmin={sizeArcmin} label={obj.id} compact />
+                        <span className="toe-fov-meta">
+                            {DEFAULT_RIG.focalLengthMm}mm • {fit.fov.pixelScaleArcsec}&quot;/px
+                        </span>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -160,8 +189,8 @@ export default function TopObjects({ location }: { location: Location }) {
                 <h2>🏆 Top obiekty na dziś wieczór</h2>
                 <span className="module-subtitle">
                     {selectedObj && !closing
-                        ? 'Kliknij „Wróć” lub naciśnij Esc'
-                        : `Księżyc ${data.moonIllumination}% • Kliknij obiekt, aby rozwinąć`}
+                        ? 'Kliknij obok, „Wróć” lub Esc'
+                        : `Księżyc ${data.moonIllumination}% • Kliknij obiekt, aby sprawdzić kadr`}
                 </span>
             </div>
 
@@ -170,38 +199,46 @@ export default function TopObjects({ location }: { location: Location }) {
                     className={`top-objects-grid ${selectedObj && !closing ? 'hidden' : 'visible'}`}
                     aria-hidden={Boolean(selectedObj && !closing)}
                 >
-                    {data.objects.map((obj) => (
-                        <div
-                            key={obj.id}
-                            role="button"
-                            tabIndex={selectedObj ? -1 : 0}
-                            className={`top-object-card ${ratingClass(obj.rating)}`}
-                            onClick={e => openObject(obj.id, e.currentTarget)}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    openObject(obj.id, e.currentTarget);
-                                }
-                            }}
-                        >
-                            <div className="top-object-header">
-                                <span className="top-object-emoji">{obj.emoji}</span>
-                                <div className="top-object-id-info">
-                                    <span className="top-object-id">{obj.id}</span>
-                                    <span className="top-object-type">{obj.type}</span>
+                    {data.objects.map((obj) => {
+                        const fit = obj.sizeArcmin ? evaluateObjectFit(obj.sizeArcmin, DEFAULT_RIG) : null;
+
+                        return (
+                            <div
+                                key={obj.id}
+                                role="button"
+                                tabIndex={selectedObj ? -1 : 0}
+                                className={`top-object-card ${ratingClass(obj.rating)}`}
+                                onClick={e => openObject(obj.id, e.currentTarget)}
+                                onKeyDown={e => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        openObject(obj.id, e.currentTarget);
+                                    }
+                                }}
+                            >
+                                <div className="top-object-header">
+                                    <span className="top-object-emoji">{obj.emoji}</span>
+                                    <div className="top-object-id-info">
+                                        <span className="top-object-id">{obj.id}</span>
+                                        <span className="top-object-type">{obj.type}</span>
+                                    </div>
+                                    <Stars count={obj.rating} />
                                 </div>
-                                <Stars count={obj.rating} />
+                                <div className="top-object-name" title={obj.name}>{obj.name}</div>
+                                <div className="top-object-meta-row">
+                                    {obj.isAboveHorizon
+                                        ? <span className="meta-above">▲ {obj.currentAltitude}° nad horyzontem</span>
+                                        : <span className="meta-below">▼ pod horyzontem (maks. {obj.maxAltitude}°)</span>
+                                    }
+                                    {fit ? (
+                                        <span className={`card-fit-pill fit-${fit.level}`}>{fit.shortLabel}</span>
+                                    ) : (
+                                        <span className="top-object-season">{obj.bestSeason}</span>
+                                    )}
+                                </div>
                             </div>
-                            <div className="top-object-name" title={obj.name}>{obj.name}</div>
-                            <div className="top-object-meta-row">
-                                {obj.isAboveHorizon
-                                    ? <span className="meta-above">▲ {obj.currentAltitude}° nad horyzontem</span>
-                                    : <span className="meta-below">▼ pod horyzontem (maks. {obj.maxAltitude}°)</span>
-                                }
-                                <span className="top-object-season">{obj.bestSeason}</span>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {selectedObj && (

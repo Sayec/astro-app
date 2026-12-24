@@ -131,7 +131,7 @@
     text-overflow: ellipsis;
 }
 
-/* ===== Meta row (altitude + season) ===== */
+/* ===== Meta row (altitude + fit badge) ===== */
 .top-object-meta-row {
     display: flex;
     align-items: center;
@@ -156,22 +156,59 @@
     color: rgba(255, 255, 255, 0.38);
 }
 
+/* ===== Fit badges ===== */
+.card-fit-pill,
+.toe-fit-badge {
+    font-size: 0.62rem;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
 /* ===== Expanded full-module overlay (never changes module height) ===== */
 .top-object-expanded {
     position: absolute;
     inset: 0;
-    padding: 14px 18px;
+    padding: 12px 16px;
     background: linear-gradient(145deg, rgba(16, 20, 32, 0.96) 0%, rgba(10, 13, 24, 0.96) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-subtle);
     border-radius: 14px;
+    overflow-y: auto;
+    will-change: transform, opacity;
+}
+
+.toe-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 176px;
+    gap: 16px;
+    height: 100%;
+    align-items: center;
+}
+
+.toe-main {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 8px;
-    overflow-y: auto;
-    will-change: transform, opacity;
+    height: 100%;
+    min-width: 0;
+}
+
+.toe-fov-side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: stretch;
+}
+
+.toe-fov-meta {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-align: center;
 }
 
 .top-object-expanded.opening {
@@ -220,12 +257,12 @@
 .toe-title-group {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
 }
 
 .toe-emoji {
-    font-size: 1.9rem;
+    font-size: 1.85rem;
     flex-shrink: 0;
     filter: drop-shadow(0 0 10px rgba(255, 255, 200, 0.25));
 }
@@ -233,42 +270,42 @@
 .toe-id-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .toe-id {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: #f8fafc;
     letter-spacing: 0.4px;
 }
 
 .toe-type {
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     color: var(--accent-purple);
     background: rgba(167, 139, 250, 0.14);
     border: 1px solid rgba(167, 139, 250, 0.28);
-    padding: 2px 8px;
+    padding: 1px 7px;
     border-radius: 999px;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.7px;
 }
 
 .toe-name {
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.88);
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
 .toe-close {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.14);
     color: var(--text-secondary);
-    padding: 6px 12px;
+    padding: 5px 10px;
     border-radius: 8px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-family: inherit;
     cursor: pointer;
     flex-shrink: 0;
@@ -286,7 +323,7 @@
 }
 
 .toe-reason {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: rgba(255, 255, 255, 0.74);
     line-height: 1.4;
     font-style: italic;
@@ -299,7 +336,7 @@
 .toe-stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    gap: 8px;
 }
 
 .toe-stat {
@@ -312,7 +349,8 @@
     gap: 1px;
 }
 
-.top-object-expanded.opening .toe-stat {
+.top-object-expanded.opening .toe-stat,
+.top-object-expanded.opening .toe-fov-side {
     animation: toeDetailIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -320,6 +358,7 @@
 .top-object-expanded.opening .toe-stat:nth-child(2) { animation-delay: 0.14s; }
 .top-object-expanded.opening .toe-stat:nth-child(3) { animation-delay: 0.18s; }
 .top-object-expanded.opening .toe-stat:nth-child(4) { animation-delay: 0.22s; }
+.top-object-expanded.opening .toe-fov-side { animation-delay: 0.12s; }
 
 @keyframes toeDetailIn {
     from {
@@ -339,21 +378,22 @@
     .top-object-expanded.opening,
     .top-object-expanded.closing,
     .top-object-expanded.opening .toe-reason,
-    .top-object-expanded.opening .toe-stat {
+    .top-object-expanded.opening .toe-stat,
+    .top-object-expanded.opening .toe-fov-side {
         animation: none !important;
         transition: none !important;
     }
 }
 
 .toe-stat-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: rgba(255, 255, 255, 0.45);
     text-transform: uppercase;
     letter-spacing: 0.6px;
 }
 
 .toe-stat-value {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #f8fafc;
 }
@@ -362,6 +402,14 @@
 @media (max-width: 1024px) {
     .top-objects-grid {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .toe-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .toe-fov-side {
+        max-width: 240px;
     }
 
     .toe-stats {

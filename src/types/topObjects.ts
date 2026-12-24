@@ -9,6 +9,7 @@ export interface TopObjectItem {
     currentAltitude: number;
     isAboveHorizon: boolean;
     bestSeason: string;
+    sizeArcmin: [number, number];
 }
 
 export interface TopObjectsResponse {

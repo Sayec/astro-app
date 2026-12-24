@@ -189,10 +189,15 @@ body.sidebar-closed .app-container {
     flex-direction: column;
 }
 
-/* Session (/session): calculator on top, equipment fills remaining space */
+/* Session (/session): FOV + Frame calculators on top, equipment below */
 .view-session {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+.view-session-bottom {
+    display: flex;
+    min-height: 0;
 }
 
 /* Module card base */

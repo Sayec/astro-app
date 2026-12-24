@@ -1,8 +1,17 @@
 /* ===== Frame Calculator ===== */
-.frame-calc-body {
-    margin-top: 12px;
+.frame-calc {
     display: flex;
     flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.frame-calc-body {
+    margin-top: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     gap: 12px;
 }
 

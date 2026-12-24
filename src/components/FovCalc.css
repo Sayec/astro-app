@@ -1,0 +1,159 @@
+.fov-calc {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 100%;
+}
+
+.fov-reset-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.fov-reset-btn:hover {
+    background: rgba(34, 211, 238, 0.14);
+    border-color: rgba(34, 211, 238, 0.35);
+    color: var(--text-primary);
+}
+
+.fov-calc-body {
+    margin-top: 12px;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(200px, 0.8fr);
+    gap: 16px;
+    align-items: center;
+}
+
+.fov-calc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fov-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.fov-row-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.fov-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fov-field label {
+    font-size: 0.62rem;
+    color: rgba(255, 255, 255, 0.48);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fov-field input,
+.fov-field select {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    color: #e8e6f0;
+    padding: 7px 9px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+    min-width: 0;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.fov-field select option {
+    background: #0d1220;
+    color: #f8fafc;
+}
+
+.fov-field input:focus,
+.fov-field select:focus {
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.fov-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.fov-metric {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fov-metric-val {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.fov-metric-lbl {
+    font-size: 0.62rem;
+    color: rgba(255, 255, 255, 0.45);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.fit-text-ideal { color: #6ee7b7; }
+.fit-text-small { color: #67e8f9; }
+.fit-text-tight { color: #fde047; }
+.fit-text-mosaic { color: #fdba74; }
+.fit-text-tiny { color: #cbd5e1; }
+
+.fov-verdict {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+}
+
+.fov-calc-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 1024px) {
+    .fov-calc {
+        height: auto;
+        overflow: visible;
+    }
+
+    .fov-calc-body {
+        grid-template-columns: 1fr;
+    }
+
+    .fov-row-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
