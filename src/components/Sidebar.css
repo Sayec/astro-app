@@ -109,6 +109,7 @@ body.sidebar-closed .sidebar-logo img {
     align-items: center;
     gap: 12px;
     padding: 10px 12px;
+    border: 1px solid transparent;
     border-radius: 12px;
     text-decoration: none;
     color: var(--text-secondary);
@@ -120,6 +121,17 @@ body.sidebar-closed .sidebar-logo img {
     color: var(--text-primary);
     background: var(--bg-card-hover);
     transform: translateX(4px);
+}
+
+.sidebar-menu a.active {
+    color: var(--text-primary);
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(167, 139, 250, 0.14));
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    font-weight: 600;
+}
+
+.sidebar-menu a.active:hover {
+    transform: none;
 }
 
 .menu-icon {

@@ -2,24 +2,31 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .skymap-header {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
 }
 
 .skymap-wrapper {
+    flex: 1;
+    min-height: 0;
     width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
     position: relative;
-    aspect-ratio: 1;
+    container-type: size;
 }
 
 .skymap-container {
-    width: 100%;
-    height: 100%;
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1;
     background: radial-gradient(circle at center, #161e38 0%, #080b17 100%);
     border-radius: 50%;
     overflow: hidden;
@@ -43,41 +50,49 @@
 .skymap-loading {
     position: absolute;
     color: rgba(255, 255, 255, 0.5);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     z-index: 10;
 }
 
-/* Cardinal directions labels */
+/* Cardinal directions labels anchored relative to the circular map */
 .skymap-label {
     position: absolute;
     color: rgba(160, 180, 255, 0.9);
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     pointer-events: none;
     z-index: 20;
     text-shadow: 0 0 4px #000;
 }
 
 .skymap-label.n {
-    top: 8px;
+    top: calc(50% - min(50cqw, 50cqh) + 8px);
     left: 50%;
     transform: translateX(-50%);
 }
 
 .skymap-label.s {
-    bottom: 8px;
+    bottom: calc(50% - min(50cqw, 50cqh) + 8px);
     left: 50%;
     transform: translateX(-50%);
 }
 
 .skymap-label.e {
-    left: 8px;
+    left: calc(50% - min(50cqw, 50cqh) + 10px);
     top: 50%;
     transform: translateY(-50%);
 }
 
 .skymap-label.w {
-    right: 8px;
+    right: calc(50% - min(50cqw, 50cqh) + 10px);
     top: 50%;
     transform: translateY(-50%);
+}
+
+@media (max-width: 1024px) {
+    .skymap-wrapper {
+        aspect-ratio: 1;
+        flex: none;
+        min-height: 280px;
+    }
 }

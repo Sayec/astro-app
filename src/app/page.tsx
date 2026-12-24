@@ -1,11 +1,5 @@
-import Sidebar from '@/components/Sidebar';
-import Dashboard from '@/components/Dashboard';
+import TodayView from '@/components/views/TodayView';
 
-export default function Home() {
-    return (
-        <>
-            <Sidebar />
-            <Dashboard />
-        </>
-    );
+export default function TodayPage() {
+    return <TodayView />;
 }

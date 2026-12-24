@@ -1,19 +1,34 @@
 /* ===== Daily summary cards ===== */
+.weather-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding-right: 4px;
+}
+
 .day-cards {
     display: grid;
-    gap: 10px;
-    margin-top: 16px;
+    gap: 8px;
+    margin: auto 0;
+    padding: 4px 0;
 }
 
 .day-card {
     background: rgba(255, 255, 255, 0.04);
-    border-radius: 14px;
-    padding: 16px 12px;
+    border-radius: 12px;
+    padding: 12px 10px;
     text-align: center;
     cursor: pointer;
     transition: all 0.25s ease;
     border: 1px solid transparent;
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
 }
 
 .day-card:hover {
@@ -51,8 +66,8 @@
 }
 
 .day-icon {
-    font-size: 2rem;
-    margin: 6px 0;
+    font-size: 1.65rem;
+    margin: 4px 0;
 }
 
 .day-cloud {
@@ -87,8 +102,8 @@
 
 /* ===== Expanded hourly detail ===== */
 .hourly-detail {
-    margin-top: 6px;
-    padding-top: 16px;
+    margin-top: 4px;
+    padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     animation: expandIn 0.3s ease;
 }
@@ -122,26 +137,34 @@
 }
 
 .hourly-title {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.5);
-    margin-bottom: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-bottom: 8px;
 }
 
 .hourly-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(72px, 1fr);
     gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
 }
 
 /* ===== Weather cells (hourly) ===== */
 .weather-cell {
     background: rgba(255, 255, 255, 0.04);
     border-radius: 10px;
-    padding: 10px 6px;
+    padding: 8px 4px;
     text-align: center;
     transition: transform 0.2s, background 0.2s;
     border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
 }
 
 .weather-cell:hover {
@@ -184,13 +207,15 @@
 }
 
 .weather-detail {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     color: rgba(255, 255, 255, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    margin: 2px 0;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin: 1px 0;
+    line-height: 1.25;
 }
 
 .seeing-dot {
@@ -253,10 +278,11 @@
 .weather-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 24px;
+    gap: 6px 16px;
     justify-content: center;
-    margin-top: 16px;
-    padding-top: 12px;
+    flex-shrink: 0;
+    margin-top: 10px;
+    padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -318,6 +344,8 @@
     }
 
     .hourly-grid {
-        grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        overflow-x: visible;
     }
 }

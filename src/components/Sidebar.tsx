@@ -1,68 +1,61 @@
 'use client';
 
-import { useState, useEffect, type MouseEvent } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import './Sidebar.css';
 
-const MOBILE_BREAKPOINT = 1024;
+const MOBILE_QUERY = '(max-width: 1024px)';
 
 const MENU_ITEMS = [
-    { id: 'weather', label: 'Pogoda', icon: '🌤️' },
-    { id: 'tonight', label: 'Dzisiejszej Nocy', icon: '🌙' },
-    { id: 'skymap', label: 'Mapa Nieba', icon: '🗺️' },
-    { id: 'framecalc', label: 'Kalkulator Klatek', icon: '📸' },
-    { id: 'topobjects', label: 'Top Obiekty', icon: '✨' },
-    { id: 'apod', label: 'APOD', icon: '🖼️' },
-    { id: 'satellites', label: 'Satelity', icon: '🛰️' },
-    { id: 'search', label: 'Szukaj', icon: '🔍' },
-    { id: 'equipment', label: 'Sprzęt', icon: '🔭' },
-    { id: 'gallery', label: 'Galeria', icon: '🌌' },
+    { href: '/', label: 'Dziś', icon: '🌙' },
+    { href: '/sky', label: 'Niebo', icon: '🗺️' },
+    { href: '/session', label: 'Sesja', icon: '📷' },
+    { href: '/gallery', label: 'Galeria', icon: '🌌' },
+    { href: '/apod', label: 'APOD', icon: '🖼️' },
 ];
 
+function subscribeMedia(callback: () => void) {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    mq.addEventListener('change', callback);
+    return () => mq.removeEventListener('change', callback);
+}
+
+function getIsMobileSnapshot() {
+    return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function getServerSnapshot() {
+    return false;
+}
+
 export default function Sidebar() {
-    const [mounted, setMounted] = useState(false);
-    const [isOpen, setIsOpen] = useState(true);
-    const [isMobile, setIsMobile] = useState(false);
+    const pathname = usePathname();
+    const isMobile = useSyncExternalStore(subscribeMedia, getIsMobileSnapshot, getServerSnapshot);
+    const [desktopOpen, setDesktopOpen] = useState(true);
+    const [mobileOpen, setMobileOpen] = useState(false);
+
+    const actualIsOpen = isMobile ? mobileOpen : desktopOpen;
 
     useEffect(() => {
-        setMounted(true);
-        const handleResize = () => {
-            setIsMobile(window.innerWidth <= MOBILE_BREAKPOINT);
-        };
-        handleResize();
-        window.addEventListener('resize', handleResize);
+        document.body.classList.toggle('sidebar-closed', !actualIsOpen);
+    }, [actualIsOpen]);
 
-        if (window.innerWidth <= MOBILE_BREAKPOINT) {
-            setIsOpen(false);
-        }
-
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
-
-    useEffect(() => {
-        if (!mounted) return;
-        document.body.classList.toggle('sidebar-closed', !isOpen);
-    }, [isOpen, mounted]);
-
-    const actualIsOpen = mounted ? isOpen : true;
-    const actualIsMobile = mounted ? isMobile : false;
-
-    const toggleSidebar = () => setIsOpen(prev => !prev);
-    const closeSidebar = () => {
-        if (isMobile) setIsOpen(false);
+    const toggleSidebar = () => {
+        if (isMobile) setMobileOpen(prev => !prev);
+        else setDesktopOpen(prev => !prev);
     };
 
-    const scrollToTop = (e: MouseEvent<HTMLAnchorElement>) => {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (isMobile) setIsOpen(false);
+    const closeSidebar = () => {
+        if (isMobile) setMobileOpen(false);
     };
 
     return (
         <>
             <button type="button" className="mobile-menu-btn" onClick={toggleSidebar} aria-label="Toggle Menu">
-                <span className={`hamburger-line ${actualIsOpen && actualIsMobile ? 'active-1' : ''}`}></span>
-                <span className={`hamburger-line ${actualIsOpen && actualIsMobile ? 'active-2' : ''}`}></span>
-                <span className={`hamburger-line ${actualIsOpen && actualIsMobile ? 'active-3' : ''}`}></span>
+                <span className={`hamburger-line ${actualIsOpen && isMobile ? 'active-1' : ''}`}></span>
+                <span className={`hamburger-line ${actualIsOpen && isMobile ? 'active-2' : ''}`}></span>
+                <span className={`hamburger-line ${actualIsOpen && isMobile ? 'active-3' : ''}`}></span>
             </button>
 
             <div
@@ -73,23 +66,34 @@ export default function Sidebar() {
 
             <nav className={`app-sidebar ${actualIsOpen ? 'open' : ''}`}>
                 <div className="sidebar-header">
-                    <a href="#" onClick={scrollToTop} className="sidebar-logo">
+                    <Link href="/" onClick={closeSidebar} className="sidebar-logo">
                         <img src="/logo.png" alt="AstroView" />
                         <span>AstroView</span>
-                    </a>
+                    </Link>
                 </div>
 
                 <div className="sidebar-menu">
-                    <div className="menu-title">DASHBOARD</div>
+                    <div className="menu-title">NAWIGACJA</div>
                     <ul>
-                        {MENU_ITEMS.map((item) => (
-                            <li key={item.id}>
-                                <a href={`#${item.id}`} onClick={closeSidebar}>
-                                    <span className="menu-icon">{item.icon}</span>
-                                    <span className="menu-label">{item.label}</span>
-                                </a>
-                            </li>
-                        ))}
+                        {MENU_ITEMS.map((item) => {
+                            const isActive = item.href === '/'
+                                ? pathname === '/'
+                                : pathname.startsWith(item.href);
+
+                            return (
+                                <li key={item.href}>
+                                    <Link
+                                        href={item.href}
+                                        onClick={closeSidebar}
+                                        className={isActive ? 'active' : undefined}
+                                        aria-current={isActive ? 'page' : undefined}
+                                    >
+                                        <span className="menu-icon">{item.icon}</span>
+                                        <span className="menu-label">{item.label}</span>
+                                    </Link>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
 

@@ -2,7 +2,8 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 12px;
-    margin-top: 16px;
+    margin-top: 14px;
+    align-content: start;
 }
 
 .gallery-item {

@@ -31,12 +31,6 @@ export default function AstroWeather({ location }: { location: Location }) {
         return groupWeatherByDay(data.dataseries.slice(0, 32), data.init || '').slice(0, 4);
     }, [data]);
 
-    // Reset expanded state when location changes
-    useEffect(() => {
-        setExpandedDay(-1);
-        setClosingDay(-1);
-    }, [location.lat, location.lon]);
-
     useEffect(() => {
         return () => {
             if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -72,43 +66,45 @@ export default function AstroWeather({ location }: { location: Location }) {
                 <span className="module-subtitle">7Timer! • do 4 dni</span>
             </div>
 
-            <div className="day-cards" style={{ gridTemplateColumns: `repeat(${Math.max(1, days.length)}, 1fr)` }}>
-                {days.map((day, i) => {
-                    const isOpen = expandedDay === i;
-                    const isClosing = closingDay === i;
-                    return (
-                        <React.Fragment key={day.label}>
-                            <div
-                                role="button"
-                                tabIndex={0}
-                                aria-expanded={isOpen}
-                                className={`day-card ${getQualityClass(day.avgCloud)} ${isOpen ? 'active' : ''}`}
-                                onClick={() => handleDayClick(i)}
-                                onKeyDown={e => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        handleDayClick(i);
-                                    }
-                                }}
-                                style={{ gridRow: '1', gridColumn: `${i + 1}` }}
-                            >
-                                <div className="day-label">{day.label}</div>
-                                <div className="day-icon">{getCloudIcon(day.avgCloud)}</div>
-                                <div className="day-cloud">{CLOUD_LABELS[day.avgCloud] || '—'}{day.incomplete ? ' *' : ''}</div>
-                                <div className="day-stats">
-                                    <span className={`seeing-dot ${getQualityClass(day.avgSeeing)}`} title={`Seeing: ${SEEING_LABELS[day.avgSeeing] || '?'}`}></span>
-                                    <span className={`transp-dot ${getQualityClass(day.avgTransparency)}`} title={`Transp: ${TRANSPARENCY_LABELS[day.avgTransparency] || '?'}`}></span>
-                                    <span className="day-temp">{day.maxTemp}° / {day.minTemp}°{day.incomplete ? ' *' : ''}</span>
+            <div className="weather-body">
+                <div className="day-cards" style={{ gridTemplateColumns: `repeat(${Math.max(1, days.length)}, 1fr)` }}>
+                    {days.map((day, i) => {
+                        const isOpen = expandedDay === i;
+                        const isClosing = closingDay === i;
+                        return (
+                            <React.Fragment key={day.label}>
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-expanded={isOpen}
+                                    className={`day-card ${getQualityClass(day.avgCloud)} ${isOpen ? 'active' : ''}`}
+                                    onClick={() => handleDayClick(i)}
+                                    onKeyDown={e => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            handleDayClick(i);
+                                        }
+                                    }}
+                                    style={{ gridRow: '1', gridColumn: `${i + 1}` }}
+                                >
+                                    <div className="day-label">{day.label}</div>
+                                    <div className="day-icon">{getCloudIcon(day.avgCloud)}</div>
+                                    <div className="day-cloud">{CLOUD_LABELS[day.avgCloud] || '—'}{day.incomplete ? ' *' : ''}</div>
+                                    <div className="day-stats">
+                                        <span className={`seeing-dot ${getQualityClass(day.avgSeeing)}`} title={`Seeing: ${SEEING_LABELS[day.avgSeeing] || '?'}`}></span>
+                                        <span className={`transp-dot ${getQualityClass(day.avgTransparency)}`} title={`Transp: ${TRANSPARENCY_LABELS[day.avgTransparency] || '?'}`}></span>
+                                        <span className="day-temp">{day.maxTemp}° / {day.minTemp}°{day.incomplete ? ' *' : ''}</span>
+                                    </div>
+                                    <div className="day-expand-hint">{isOpen || isClosing ? '▲' : '▼'}</div>
                                 </div>
-                                <div className="day-expand-hint">{isOpen || isClosing ? '▲' : '▼'}</div>
-                            </div>
 
-                            {(isOpen || isClosing) && (
-                                <WeatherHourlyDetail day={day} initTime={initTime} closing={isClosing} />
-                            )}
-                        </React.Fragment>
-                    );
-                })}
+                                {(isOpen || isClosing) && (
+                                    <WeatherHourlyDetail day={day} initTime={initTime} closing={isClosing} />
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
+                </div>
             </div>
 
             <div className="weather-legend">
